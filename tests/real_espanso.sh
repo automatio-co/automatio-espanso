@@ -6,7 +6,7 @@ OUT=$PWD/out; mkdir -p "$OUT"
 export DISPLAY=:77 ESPANSO_CONFIG_DIR=$OUT/config XDG_CONFIG_HOME=$OUT/home AUTOMATIO_API_URL=http://127.0.0.1:8766
 Xvfb :77 -screen 0 1100x700x24 >/dev/null 2>&1 & X=$!
 python3 tests/mock.py 8766 "$OUT/calls.log" & M=$!
-trap 'kill $M $X 2>/dev/null || true; espanso stop >/dev/null 2>&1 || true' EXIT
+trap 'kill $M $X 2>/dev/null || true; pkill -f "espanso (daemon|worker)" || true' EXIT
 sleep 1; openbox >/dev/null 2>&1 & sleep 1
 mkdir -p "$ESPANSO_CONFIG_DIR/config" "$ESPANSO_CONFIG_DIR/match/packages"
 echo 'show_notifications: false' > "$ESPANSO_CONFIG_DIR/config/default.yml"
@@ -14,7 +14,8 @@ echo 'matches: []' > "$ESPANSO_CONFIG_DIR/match/base.yml"
 cp -r package "$ESPANSO_CONFIG_DIR/match/packages/automatio"
 python3 tests/field.py "$OUT/text.txt" & sleep 2
 espanso --version; espanso match list | head -20
-espanso start --unmanaged; sleep 5; espanso status
+# The daemon is what `espanso start` runs once the welcome window of a first start is closed.
+setxkbmap us; espanso daemon >"$OUT/daemon.txt" 2>&1 & sleep 8; espanso status
 
 type_trigger() { # trigger, text for its form (or -), word that must appear, picture
   xdotool search --name "Test field" windowfocus --sync; xdotool key ctrl+a BackSpace; sleep 1
