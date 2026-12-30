@@ -62,7 +62,7 @@ def call(method, route, body=None, key=None):
     key = key or load("api-key")
     if not key:
         raise Problem("save your API key first. Type :webkey in a text field.")
-    request = urllib.request.Request(API + route, method=method, headers={"Authorization": "Bearer " + key})
+    request = urllib.request.Request(API + route, method=method, headers={"Authorization": "Bearer " + key, "User-Agent": "automatio-espanso/0.1.0"})
     if body is not None:
         request.data = json.dumps(body).encode()
         request.add_header("Content-Type", "application/json")

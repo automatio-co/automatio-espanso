@@ -31,6 +31,8 @@ class Api(BaseHTTPRequestHandler):
             log.write(json.dumps([self.command, self.path, body]) + "\n")
         if self.path == "/shot.png":
             return self.reply(200, png(), "image/png")
+        if (self.headers["User-Agent"] or "").startswith("Python-urllib"):
+            return self.reply(403, b"error code: 1010", "text/plain")  # the real service refuses this name too
         key = (self.headers["Authorization"] or "").removeprefix("Bearer ")
         if key == "poor-key" and self.path != "/api/v1/me":
             return self.reply(402, {"success": False, "error": "No credits left.", "remedy": {"action": "Add credits at https://automatio.ai/pricing."}})
