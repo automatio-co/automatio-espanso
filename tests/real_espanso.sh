@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT=$PWD/out; mkdir -p "$OUT"
-export DISPLAY=:77 ESPANSO_CONFIG_DIR=$OUT/config XDG_CONFIG_HOME=$OUT/home AUTOMATIO_API_URL=http://127.0.0.1:8766
+export DISPLAY=:77 ESPANSO_CONFIG_DIR=$OUT/config XDG_CONFIG_HOME=$OUT/home
 Xvfb :77 -screen 0 1100x700x24 >/dev/null 2>&1 & X=$!
 python3 tests/mock.py 8766 "$OUT/calls.log" & M=$!
 trap 'kill $M $X 2>/dev/null || true; pkill -f "espanso (daemon|worker)" || true' EXIT
@@ -12,6 +12,7 @@ mkdir -p "$ESPANSO_CONFIG_DIR/config" "$ESPANSO_CONFIG_DIR/match/packages"
 echo 'show_notifications: false' > "$ESPANSO_CONFIG_DIR/config/default.yml"
 echo 'matches: []' > "$ESPANSO_CONFIG_DIR/match/base.yml"
 cp -r package "$ESPANSO_CONFIG_DIR/match/packages/automatio"
+sed -i 's#https://automatio.ai/api/v1#http://127.0.0.1:8766/api/v1#' "$ESPANSO_CONFIG_DIR/match/packages/automatio/automatio.py"
 python3 tests/field.py "$OUT/text.txt" & sleep 2
 espanso --version; espanso match list | head -20
 # The daemon is what `espanso start` runs once the welcome window of a first start is closed.

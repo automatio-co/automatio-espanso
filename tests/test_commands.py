@@ -18,6 +18,10 @@ class Commands(unittest.TestCase):
             probe.bind(("127.0.0.1", 0))
             cls.port = probe.getsockname()[1]
         cls.log = cls.work / "calls.log"
+        script = cls.work / "config" / "match" / "packages" / "automatio" / "automatio.py"
+        text = script.read_text(encoding="utf-8")
+        assert text.count('"https://automatio.ai/api/v1"') == 1
+        script.write_text(text.replace("https://automatio.ai/api/v1", f"http://127.0.0.1:{cls.port}/api/v1"), encoding="utf-8")
         cls.api = subprocess.Popen([sys.executable, str(ROOT / "tests" / "mock.py"), str(cls.port), str(cls.log)])
         for _ in range(50):
             with socket.socket() as probe:
@@ -39,7 +43,7 @@ class Commands(unittest.TestCase):
                 (home / "automatio-espanso" / "api-key").write_text(key)
             command = MATCHES[trigger]["vars"][-1]["params"]["cmd"]
             env = {**os.environ, "CONFIG": str(self.work / "config"), "APPDATA": str(home), "XDG_CONFIG_HOME": str(home),
-                   "AUTOMATIO_API_URL": f"http://127.0.0.1:{self.port}", **{"ESPANSO_WEB_" + name.upper(): value for name, value in fields.items()}}
+                   "AUTOMATIO_API_URL": "http://127.0.0.1:1", **{"ESPANSO_WEB_" + name.upper(): value for name, value in fields.items()}}
             done = subprocess.run([*shell, command], env=env, capture_output=True)
             self.assertEqual(done.returncode, 0, (shell, done.stdout, done.stderr))
             outputs.append(done.stdout.decode("utf-8").replace("\r\n", "\n").strip())
@@ -81,7 +85,7 @@ class Commands(unittest.TestCase):
         sys.path.insert(0, str(ROOT / "package"))
         import automatio
         os.environ.update(XDG_CONFIG_HOME=str(self.work / "slow"), APPDATA=str(self.work / "slow"), ESPANSO_WEB_QUESTION="still working")
-        automatio.API, automatio.WAIT_SECONDS = f"http://127.0.0.1:{self.port}/api/v1", 1
+        automatio.API, automatio.END = f"http://127.0.0.1:{self.port}/api/v1", time.monotonic() + 10
         automatio.save("api-key", "test-key")
         self.assertIn(":webanswer", automatio.ask())
         self.assertIn(":webanswer", automatio.answer())

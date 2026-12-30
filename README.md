@@ -2,6 +2,10 @@
 
 An [Espanso](https://espanso.org) package that brings web search, a page reader and an AI agent from [Automatio](https://automatio.ai) into every text field.
 
+```sh
+espanso install automatio --git https://github.com/automatio-co/automatio-espanso --external
+```
+
 What it does, how to set it up and what it sends: [package/README.md](package/README.md).
 
 ## Tests

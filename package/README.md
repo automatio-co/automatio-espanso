@@ -12,13 +12,13 @@
 
 ## Set up
 
-1. `espanso install automatio`
+1. `espanso install automatio --git https://github.com/automatio-co/automatio-espanso --external`
 2. Make an API key at https://automatio.ai/integrations?tab=api-keys
 3. Type `:webkey` in an empty text field and paste the key. It is checked before it is saved.
 
 You need Python 3. On Linux and macOS the command `python3` must work; on Windows install it from python.org. No Python packages are needed.
 
-While `:webask` waits for its answer, Espanso does no other expansion, 45 seconds at most.
+While a command waits for its answer, Espanso does no other expansion, 45 seconds at most.
 
 ## Cost and data
 

@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: |
           git clone -q --depth 1 https://github.com/espanso/hub.git "$RUNNER_TEMP/hub"
-          mkdir -p "$RUNNER_TEMP/hub/packages/automatio" && cp -r package "$RUNNER_TEMP/hub/packages/automatio/0.1.0"
+          mkdir -p "$RUNNER_TEMP/hub/packages/automatio" && cp -r package "$RUNNER_TEMP/hub/packages/automatio/0.1.1"
           pip install pyyaml && cd "$RUNNER_TEMP/hub" && python .github/scripts/validate/main.py | tee log.txt | grep -A6 "package: automatio"
   real-espanso:
     runs-on: ubuntu-24.04
@@ -35,6 +35,14 @@ jobs:
           curl -sSLo espanso.deb https://github.com/espanso/espanso/releases/download/v2.4.1/espanso-debian-x11-amd64.deb
           sudo apt-get update -q && sudo apt-get install -yq ./espanso.deb xvfb openbox xdotool scrot python3-tk xclip
       - run: bash tests/real_espanso.sh
+      - name: The install line of the README
+        if: github.event_name == 'push'
+        run: |
+          export ESPANSO_CONFIG_DIR="$RUNNER_TEMP/fresh/config" ESPANSO_PACKAGE_DIR="$RUNNER_TEMP/fresh/packages"
+          mkdir -p "$ESPANSO_CONFIG_DIR" "$ESPANSO_PACKAGE_DIR"
+          espanso install automatio --git https://github.com/automatio-co/automatio-espanso --external
+          espanso package list | tee list.txt
+          grep "automatio - version: 0.1.1" list.txt
       - if: always()
         uses: actions/upload-artifact@v5
         with:
