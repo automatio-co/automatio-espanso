@@ -1,0 +1,45 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  commands:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install pyyaml
+      - run: python tests/test_commands.py
+  hub-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          git clone -q --depth 1 https://github.com/espanso/hub.git "$RUNNER_TEMP/hub"
+          mkdir -p "$RUNNER_TEMP/hub/packages/automatio" && cp -r package "$RUNNER_TEMP/hub/packages/automatio/0.1.0"
+          pip install pyyaml && cd "$RUNNER_TEMP/hub" && python .github/scripts/validate/main.py | tee log.txt | grep -A6 "package: automatio"
+  real-espanso:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          curl -sSLo espanso.deb https://github.com/espanso/espanso/releases/download/v2.4.1/espanso-debian-x11-amd64.deb
+          sudo apt-get update -q && sudo apt-get install -yq ./espanso.deb xvfb openbox xdotool scrot python3-tk xclip
+      - run: bash tests/real_espanso.sh
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: pictures
+          path: |
+            out/*.png
+            out/*.txt
+            out/*.log
