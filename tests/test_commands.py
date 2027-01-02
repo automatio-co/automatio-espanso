@@ -60,7 +60,9 @@ class Commands(unittest.TestCase):
         self.assertIn(["POST", "/api/v1/tools/web_read_url", {"url": "https://example.com"}], [json.loads(line) for line in self.log.read_text().splitlines()])
 
     def test_ask_and_answer(self):
-        self.assertIn("Paris is the capital", self.run_all(":webask", question="What is the capital of France?"))
+        typed = self.run_all(":webask", question="What is the capital of France?")
+        self.assertIn("Paris is the capital", typed)
+        self.assertNotIn("I have the facts", typed)
         self.assertIn("Paris is the capital", self.run_all(":webanswer"))
         self.assertIn("the agent has a question for you", self.run_all(":webask", question="please ask"))
         self.assertIn("the task failed", self.run_all(":webask", question="please fail"))

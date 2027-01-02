@@ -12,6 +12,7 @@ own settings folder: the API key and the number of the last question. Python 3, 
 
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -21,6 +22,10 @@ import uuid
 API = "https://automatio.ai/api/v1"
 # Espanso does nothing else while a command runs, so a command ends after this time
 END = time.monotonic() + 45
+
+
+# An agent can begin with a remark about its work. This line separates that from the answer
+LINE = re.compile(r"^[ \t*`]*={3,}[ \t]*TEXT[ \t]*={3,}[ \t*`]*\r?$", re.M | re.I)
 
 
 class Problem(Exception):
@@ -63,7 +68,7 @@ def call(method, route, body=None, key=None):
     key = key or load("api-key")
     if not key:
         raise Problem("save your API key first. Type :webkey in a text field.")
-    request = urllib.request.Request(API + route, method=method, headers={"Authorization": "Bearer " + key, "User-Agent": "automatio-espanso/0.1.1"})
+    request = urllib.request.Request(API + route, method=method, headers={"Authorization": "Bearer " + key, "User-Agent": "automatio-espanso/0.1.2"})
     if body is not None:
         request.data = json.dumps(body).encode()
         request.add_header("Content-Type", "application/json")
@@ -93,10 +98,17 @@ def read():
     return call("POST", "/tools/web_read_url", {"url": url})["data"]["content"]
 
 
+def text_only(answer):
+    """The answer without a remark before it. An answer without the line counts as a whole."""
+    before, *after = LINE.split(answer, maxsplit=1)
+    return "".join(after).strip() or before.strip()
+
+
 def ask():
     goal = field("QUESTION") + (
         "\n\nYour answer is typed into a text field while a person writes. Plain text, no Markdown, "
-        "only the answer, as short as the question allows, then the address of the main source."
+        "only the answer, as short as the question allows, then the address of the main source. "
+        "Write a line that holds only === TEXT === directly before the answer: what stands above it is not typed."
     )
     body = {"goal": goal, "idempotencyKey": "espanso-" + uuid.uuid4().hex}
     save("last-question", call("POST", "/agent", body)["jobId"])
@@ -113,7 +125,7 @@ def answer(wait=False):
         if status == "completed":
             if task.get("resultWithheld"):
                 raise Problem("the answer uses private data. Read it in your chats at automatio.ai.")
-            return (task.get("result") or "") + (" (not finished)" if task.get("stoppedEarly") else "")
+            return text_only(task.get("result") or "") + (" (not finished)" if task.get("stoppedEarly") else "")
         if status == "awaiting_input":
             raise Problem("the agent has a question for you. Answer it in your chats at automatio.ai.")
         if status != "running":
